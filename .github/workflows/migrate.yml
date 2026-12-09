@@ -29,4 +29,6 @@ jobs:
       - name: Apply pending migrations
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          # Empty by default. Set the repository variable to a file name only to re-apply an edited migration on purpose.
+          ALLOW_MIGRATION_REAPPLY: ${{ vars.ALLOW_MIGRATION_REAPPLY }}
         run: python scripts/apply_migrations.py

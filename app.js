@@ -16,6 +16,8 @@ const CONTRIB_FALLBACK={
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// URL dari konten (gambar, tautan) hanya boleh http(s), data:image raster, atau path relatif.
+const safeUrl=u=>{const s=String(u==null?"":u).trim(),c=s.replace(/[\u0000- \u007f]+/g,"");if(!c)return "";if(/^[\\/]{2}/.test(c))return "";if(/^[a-z][a-z0-9+.-]*:/i.test(c))return /^(https?:|data:image\/(png|jpe?g|gif|webp|avif);base64,)/i.test(c)?s:"";return s};
 const uid=p=>p+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})}catch(e){return ""}};
 const fmtTime=iso=>{try{return new Date(iso).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
@@ -193,7 +195,7 @@ function renderBlocks(bs){
     }
     if(b.type==="org")return renderOrg(b);
     if(b.type==="chart")return renderChart(b);
-    if(b.type==="image")return `<figure class="img-block">${b.label?`<figcaption class="img-title">${esc(b.label)}</figcaption>`:""}<a href="${esc(b.src)}" target="_blank" rel="noopener" title="Buka gambar ukuran penuh"><img src="${esc(b.src)}" alt="${esc(b.label||"Gambar")}" loading="lazy"></a>${b.caption?`<div class="img-cap">${esc(b.caption)}</div>`:""}</figure>`;
+    if(b.type==="image")return `<figure class="img-block">${b.label?`<figcaption class="img-title">${esc(b.label)}</figcaption>`:""}${safeUrl(b.src)?`<a href="${esc(safeUrl(b.src))}" target="_blank" rel="noopener" title="Buka gambar ukuran penuh"><img src="${esc(safeUrl(b.src))}" alt="${esc(b.label||"Gambar")}" loading="lazy"></a>`:`<div class="img-cap">Alamat gambar tidak valid.</div>`}${b.caption?`<div class="img-cap">${esc(b.caption)}</div>`:""}</figure>`;
     return "";
   }).join("");
 }
@@ -1729,7 +1731,7 @@ function viewContributors(){
     ${stat(list.length,"kontributor")}${stat(numFmt(totalCommits),"commit")}${stat(numFmt(totalLines),"baris ditambah/dihapus")}${stat("26","sesi di knowledge hub")}
   </div>
   <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Wajah kontributor</h3>
-    <div class="contrib-avatars">${list.map(x=>`<a href="${esc(x.html_url)}" target="_blank" rel="noopener" title="@${esc(x.login)}"><img src="${esc(x.avatar_url)}" alt="${esc(x.login)}" loading="lazy"><span>@${esc(x.login)}</span></a>`).join("")}</div>
+    <div class="contrib-avatars">${list.map(x=>`<a href="${esc(safeUrl(x.html_url))}" target="_blank" rel="noopener" title="@${esc(x.login)}"><img src="${esc(safeUrl(x.avatar_url))}" alt="${esc(x.login)}" loading="lazy"><span>@${esc(x.login)}</span></a>`).join("")}</div>
   </div>
   <div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">Leaderboard</h3><span class="chip">${byLines?"urut baris kode":"urut commit"}</span><span style="flex:1"></span>
     <button class="btn sm ${byLines?"primary":""}" data-act="contrib-sort" data-by="lines">Baris kode</button>
@@ -1737,8 +1739,8 @@ function viewContributors(){
   </div>
   ${list.length?list.map((x,i)=>{const val=contribMetric(x),pct=Math.round(val/max*100);return `<div class="contrib-row">
     <span class="contrib-rank">${i+1}</span>
-    <img class="contrib-avatar" src="${esc(x.avatar_url)}" alt="${esc(x.login)}" loading="lazy">
-    <div class="contrib-person"><a href="${esc(x.html_url)}" target="_blank" rel="noopener">@${esc(x.login)}</a><span>${numFmt(x.contributions)} commit · +${numFmt(x.additions)} / −${numFmt(x.deletions)} baris</span></div>
+    <img class="contrib-avatar" src="${esc(safeUrl(x.avatar_url))}" alt="${esc(x.login)}" loading="lazy">
+    <div class="contrib-person"><a href="${esc(safeUrl(x.html_url))}" target="_blank" rel="noopener">@${esc(x.login)}</a><span>${numFmt(x.contributions)} commit · +${numFmt(x.additions)} / −${numFmt(x.deletions)} baris</span></div>
     <div class="contrib-bar"><i style="width:${pct}%"></i></div>
     <b class="contrib-value">${byLines?numFmt(contribLines(x))+" baris":numFmt(x.contributions)+" commit"}</b>
   </div>`}).join(""):`<div class="empty"><b>Tidak ada kontributor yang ditampilkan</b><div>Semua akun terdeteksi sebagai AI/bot atau data GitHub kosong.</div></div>`}
@@ -2602,7 +2604,7 @@ function openNewUserModal(){
   <div class="field"><label>Password sementara</label><input id="newUserPass" type="password" minlength="8" placeholder="minimal 8 karakter" autocomplete="new-password"></div>
   <div class="field"><label>Role</label><select id="newUserRole">${opts}</select></div>
   <div id="newUserMsg" class="small muted" style="min-height:18px"></div>
-  <div class="hint">Akun langsung disetujui. Jika <b>Confirm email</b> masih aktif di Supabase, pengguna harus mengonfirmasi email sebelum bisa login. Matikan Confirm email agar signup langsung masuk.</div>`,
+  <div class="hint">Akun langsung disetujui. Supabase mengirim email konfirmasi; pengguna perlu membukanya sebelum bisa login. Biarkan <b>Confirm email</b> tetap aktif agar hanya pemilik alamat email yang bisa masuk.</div>`,
   {title:"Tambah akun",small:true,foot:`<button class="btn" data-close>Tutup</button><button class="btn primary" data-act="user-create">Buat akun</button>`});
 }
 async function createAccount(){
@@ -2624,7 +2626,7 @@ async function createAccount(){
     }
     if(lastErr)throw lastErr;
     closeModal();toast("Akun dibuat: "+email);state.users=null;loadUsers();
-    if(!j.access_token)setTimeout(()=>toast("Jika Confirm email aktif, pengguna harus konfirmasi email dulu."),2600);
+    if(!j.access_token)setTimeout(()=>toast("Email konfirmasi dikirim. Pengguna perlu mengonfirmasi email sebelum login."),2600);
   }catch(e){if(msg)msg.textContent=e.message;toast("Gagal: "+e.message)}
 }
 async function loadUsers(){  if(!isAdmin()||state.userLoading)return;

@@ -254,7 +254,7 @@
           <div class="field"><label for="nuPass">Password sementara</label><input id="nuPass" type="password" minlength="8" placeholder="minimal 8 karakter"></div>
           <div class="field"><label for="nuRole">Role</label><select id="nuRole">${roleOpts}</select></div>
         </div>
-        <div class="actions" style="margin-top:10px"><button class="btn primary" data-act="create-user">Buat akun</button><span class="small muted" style="align-self:center">Akun langsung disetujui. Tanpa email jika Confirm email OFF.</span></div>
+        <div class="actions" style="margin-top:10px"><button class="btn primary" data-act="create-user">Buat akun</button><span class="small muted" style="align-self:center">Akun langsung disetujui. Pengguna menerima email konfirmasi dan perlu membukanya sebelum login.</span></div>
       </div>
       <div class="card"><h2>Pengguna ${pending ? `<span class="chip warn">${pending} menunggu</span>` : ""}</h2>
         <div class="table-wrap" style="box-shadow:none"><table><thead><tr><th>Nama / email</th><th>Role</th><th>Status</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>

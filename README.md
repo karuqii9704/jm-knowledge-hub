@@ -82,12 +82,13 @@ The owner account must exist in Supabase Auth. Either:
 ### Signup confirmation and admin-created accounts
 
 - Keep **email signup enabled**; the approval gate is `profiles.status='pending'`.
-- To make signup instant (no confirmation email), turn off
-  **Confirm email** in Supabase → Authentication → Sign In / Providers → Email.
-  New accounts then receive a session immediately, still show the pending
-  screen, and cannot read data until an admin approves them.
-- If confirmation stays on, the user must confirm before logging in; Supabase's
-  built-in mailer has strict rate limits. Configure custom SMTP for volume.
+- Keep **Confirm email** on in Supabase → Authentication → Sign In / Providers →
+  Email. Approval is only meaningful when the address is proven to belong to
+  the person who signed up; without confirmation anyone can register any
+  address.
+- New users confirm their email first, then see the pending screen until an
+  admin approves them. Supabase's built-in mailer has strict rate limits;
+  configure custom SMTP for volume.
 - **Admin add account:** open the **Kelola pengguna** page and use
   **Tambah akun baru di Supabase Auth**. Creating Auth users requires the
   service-role/Admin API, so it must happen in the Supabase dashboard (or a
@@ -119,10 +120,13 @@ confirmation emails use the same Site URL.
 ## Setup
 
 1. Create a Supabase project.
-2. Run the SQL migrations in order: `migration/1_schema.sql` through
-   `migration/13_roles_signup.sql`. The included
-   `.github/workflows/migrate.yml` applies new/changed files on `main` when the
-   `SUPABASE_DB_URL` secret is configured.
+2. Run the SQL migrations in order: `migration/1_schema.sql` through the
+   highest-numbered file. The included `.github/workflows/migrate.yml` applies
+   new files on `main` when the `SUPABASE_DB_URL` secret is configured.
+   Applied migrations are immutable: if an applied file changes, the job stops
+   without applying anything. Put changes in a new numbered file. To re-apply
+   an edited file on purpose, set the repository variable
+   `ALLOW_MIGRATION_REAPPLY` to its file name for that run, then clear it.
 3. Set the GitHub repository variables `SUPABASE_URL` and
    `SUPABASE_ANON_KEY` (publishable key only).
 4. Create the owner account (see above).
@@ -184,9 +188,9 @@ KnowledgeHub/
 ├─ admin.html / admin.css / admin.js   separate Admin app (owner/admin only)
 ├─ robots.txt              disallow indexing
 ├─ assets/                 logo and QR helper
-├─ migration/              1..17 SQL migrations
+├─ migration/              1..18 SQL migrations (append-only)
 ├─ scripts/
-│  ├─ apply_migrations.py  applies pending SQL once
+│  ├─ apply_migrations.py  applies new SQL once; refuses edited applied files
 │  └─ create_admin.mjs     local owner-account creator (service key stays local)
 ├─ tests/                  dependency-free checks
 └─ .github/workflows/      pages.yml, migrate.yml
